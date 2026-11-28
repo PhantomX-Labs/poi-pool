@@ -1,0 +1,19 @@
+<!-- WinSW service definition (example). Adjust the node executable path and installation directory. -->
+<service>
+  <id>phantomx-pool</id>
+  <name>PhantomX Mining Pool</name>
+  <description>PhantomX Mining Pool (single coin: PHX)</description>
+  <executable>node</executable>
+  <arguments>"C:\phantomx-pool\bin\pool.js" start --foreground</arguments>
+  <workingdirectory>C:\phantomx-pool</workingdirectory>
+  <logpath>C:\phantomx-pool\data\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="20 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+</service>

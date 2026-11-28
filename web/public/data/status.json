@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "updated_at": "2026-11-28T21:35:51.854Z",
+  "algorithm": "poi",
+  "reward_split": {
+    "poi_contributors_percent": 90,
+    "verifier_base_percent": 10,
+    "pool_fee_configurable": true
+  },
+  "payout": {
+    "auto": true,
+    "min_payout": 0.01,
+    "pool_fee_percent": 1,
+    "last_run": "2026-11-28T21:34:22.760Z",
+    "last_results": [
+      {
+        "coin": "PHX",
+        "type": "poi_worker",
+        "address": "rphx1qtest",
+        "amount": 11032.95386458,
+        "status": "failed",
+        "error": "Reward address is not a valid PhantomX address; no sendmany attempted",
+        "batch": false,
+        "address_count": 0
+      }
+    ]
+  },
+  "pool": {
+    "ok": true,
+    "coin_id": 1,
+    "epoch": null,
+    "totals": {
+      "shares": 1,
+      "units": 12,
+      "workers": 1,
+      "miners": 1
+    },
+    "by_role": [
+      {
+        "role": "poi_worker",
+        "shares": 1,
+        "units": 12,
+        "workers": 1
+      }
+    ],
+    "workers": [
+      {
+        "role": "poi_worker",
+        "c": 1,
+        "active": 1
+      }
+    ]
+  },
+  "chain": {
+    "height": 0
+  },
+  "poi_rate": 0.04,
+  "share_rate": 0.0033333333333333335,
+  "network_poi_rate": 0.04,
+  "network_poi_target": 2.4,
+  "network_share_rate": 0.0033333333333333335,
+  "window_seconds": 300,
+  "poi_rate_stats": {
+    "ok": true,
+    "coin_id": 1,
+    "window_seconds": 300,
+    "share_rate_window_seconds": 300,
+    "target_block_interval_seconds": 60,
+    "by_worker": [
+      {
+        "worker_id": "attest-worker",
+        "units": 12,
+        "shares": 1,
+        "rate_units": 0.04,
+        "share_rate": 0.0033333333333333335
+      }
+    ],
+    "network_poi_rate": 0.04,
+    "network_poi_target": 2.4,
+    "network_share_rate": 0.0033333333333333335
+  }
+}
