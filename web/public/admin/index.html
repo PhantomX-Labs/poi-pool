@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Panel — Mining Pool</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="admin-nav-backdrop" id="admin-nav-backdrop"></div>
+  <div class="admin-shell">
+    <aside class="sidebar" id="admin-sidebar">
+      <div class="sidebar-mobile-head">
+        <button type="button" class="btn sm ghost" id="admin-nav-close" aria-label="Close menu">✕</button>
+        <span class="small muted">Menu</span>
+      </div>
+      <div class="brand"><span class="brand-mark">PR</span><span>Admin Panel</span></div>
+      <div class="small muted mb-2" id="admin-user-label">Loading...</div>
+      <nav class="side-nav" id="side-nav">
+        <button data-page="dashboard" class="active">Dashboard</button>
+        <button data-page="coins">Coin Management</button>
+        <button data-page="fees">Fee Management</button>
+        <button data-page="pool-config">Pool Configuration</button>
+        <button data-page="system-config">System Configuration</button>
+        <button data-page="miners">Miner Statistics</button>
+        <button data-page="workers">Worker Statistics</button>
+        <button data-page="payments">Payment Management</button>
+        <button data-page="monitoring">System Monitoring</button>
+        <button data-page="logs">Logs</button>
+        <button data-page="users">Admin Users</button>
+        <button data-page="security">Security Settings</button>
+        <button id="logout-btn">Logout</button>
+      </nav>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-top">
+        <div>
+          <div style="font-weight:800;font-size:18px" id="page-title">Dashboard</div>
+          <div class="small muted" id="page-subtitle">Pool control center overview</div>
+        </div>
+        <div class="flex gap-1 center wrap">
+          <span class="badge info" id="session-badge">Session</span>
+          <a href="/" class="btn sm ghost" target="_blank">View Site</a>
+          <button class="btn sm" id="refresh-btn">Refresh</button>
+          <button class="btn sm admin-menu-btn" id="admin-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="admin-sidebar">☰</button>
+        </div>
+      </header>
+      <main class="admin-content">
+        <section id="page-dashboard" class="page active"></section>
+        <section id="page-coins" class="page"></section>
+        <section id="page-fees" class="page"></section>
+        <section id="page-pool-config" class="page"></section>
+        <section id="page-system-config" class="page"></section>
+        <section id="page-miners" class="page"></section>
+        <section id="page-workers" class="page"></section>
+        <section id="page-payments" class="page"></section>
+        <section id="page-monitoring" class="page"></section>
+        <section id="page-logs" class="page"></section>
+        <section id="page-users" class="page"></section>
+        <section id="page-security" class="page"></section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="card modal" id="modal"></div>
+  </div>
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

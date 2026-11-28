@@ -1,0 +1,22 @@
+[Unit]
+Description=PhantomX Mining Pool
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=phantomx
+Group=phantomx
+WorkingDirectory=/opt/phantomx-pool
+ExecStart=/usr/bin/node /opt/phantomx-pool/bin/pool.js start --foreground
+Restart=always
+RestartSec=5
+# Limit excessive restarts
+StartLimitIntervalSec=60
+StartLimitBurst=10
+# Do not expose credentials through public environment variables; use secure config/env files
+Environment=NODE_ENV=production
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

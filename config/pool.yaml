@@ -1,0 +1,56 @@
+pool:
+  name: "PhantomX Pool"
+  enabled: true
+  public_host: "127.0.0.1"
+
+network:
+  # PhantomX uses read-only monitoring RPC. The pool must never call PoW
+  # getblocktemplate/submitblock on a pool-authorized daemon.
+  protocol: "phantomx"
+  rpc_url: "http://127.0.0.1:18740"
+  rpc_user: "u"
+  rpc_password: "local-dev-token"
+  timeout: 30000
+
+stratum:
+  host: "0.0.0.0"
+  port: 3333
+  tls: false
+
+algorithm:
+  name: "phr-256-yp"
+  source: "./algorithm/phr-256-yp" # upstream PHR-256-YP source required by PhantomX
+  helper_path: ""
+  helper_threads: 2
+  verify_shares: true
+
+mining:
+  pool_script_hex: ""
+  coinbase_tag: "/PhantomXPool/"
+  solo_enabled: true
+  min_difficulty: 1
+  max_difficulty: 1000000
+  default_difficulty: 256
+  vardiff: true
+  target_share_time: 15
+  retarget_time: 60
+  variance_percent: 30
+  max_jump_percent: 100
+
+verification:
+  enabled: true
+  require_active_pool_session: true
+  finalize_blocks: true
+  # PhantomX requires two independent verifier attestations before the
+  # aggregator certificate is accepted by the node.
+  min_quorum: 2
+  verifier_count: 2
+  # Secrets and keys are supplied by the environment / .env, never committed.
+
+payouts:
+  # One batched sendmany transaction every 10 minutes.
+  interval_ms: 600000
+  # Confirmation target selects the fee per batch, not reward maturity:
+  # 2 confirmations = 0.1 coin, 4 = 0.01 coin, 6 = 0.001 coin.
+  # Reward maturity remains 100 confirmations.
+  confirmation_target: 6

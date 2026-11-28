@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Login — Mining Pool</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <div class="login-brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <div style="font-weight:800;font-size:20px">Admin Panel</div>
+          <div class="muted small">Secure access to pool management</div>
+        </div>
+      </div>
+      <div id="login-alert" class="alert err hidden"></div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button class="btn primary block" type="submit" id="login-btn">Login</button>
+      </form>
+      <div class="mt-2 small muted">Protected area. All access is authenticated, authorized, and audited.</div>
+      <div class="mt-1"><a href="/" class="small">← Back to public site</a></div>
+    </div>
+  </div>
+  <script>
+  (async function(){
+    try {
+      const r = await fetch('/api/admin/session', {credentials:'same-origin', cache:'no-store'});
+      const j = await r.json();
+      if (j && j.authenticated) location.href = '/admin/';
+    } catch(e) {}
+    const form = document.getElementById('login-form');
+    const alertEl = document.getElementById('login-alert');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertEl.classList.add('hidden');
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        const body = {username: form.username.value.trim(), password: form.password.value};
+        const r = await fetch('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify(body)});
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || 'Login failed');
+        sessionStorage.setItem('csrfToken', j.csrfToken || '');
+        location.href = '/admin/';
+      } catch (err) {
+        alertEl.textContent = err.message || 'Login failed';
+        alertEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Login';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

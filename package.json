@@ -1,0 +1,28 @@
+{
+  "name": "phantomx-pool",
+  "version": "0.1.0",
+  "description": "PhantomX mining pool (PHR-256-YP) - single-coin PoI pool, Stratum, dashboard",
+  "license": "MIT",
+  "main": "web/server.js",
+  "bin": {
+    "pool": "bin/pool.js",
+    "phantomx-pool": "bin/pool.js"
+  },
+  "scripts": {
+    "start": "npm run build && node bin/pool.js start --foreground",
+    "dev": "node bin/pool.js start --foreground --dev",
+    "build": "npm --prefix web run build",
+    "build:web": "npm --prefix web run build",
+    "test": "node test/run.js",
+    "build:algo": "cmake -S algorithm/phr-256-yp -B algorithm/phr-256-yp/build -DCMAKE_BUILD_TYPE=Release && cmake --build algorithm/phr-256-yp/build --config Release",
+    "test:algo": "node test/algorithm.test.js",
+    "postinstall": "npm --prefix web install"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.5.0",
+    "js-yaml": "^4.1.0"
+  }
+}

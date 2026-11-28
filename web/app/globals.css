@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-px-bg text-px-ink font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 10% -10%, rgba(54,120,255,0.12), transparent 50%),
+    radial-gradient(900px 500px at 100% 0%, rgba(152,94,255,0.10), transparent 45%),
+    radial-gradient(700px 400px at 50% 100%, rgba(0,217,255,0.08), transparent 55%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(54, 120, 255, 0.35);
+  color: #f4f7ff;
+}
+
+@layer components {
+  .px-card {
+    @apply rounded-2xl border border-px-line bg-px-surface/90 shadow-card backdrop-blur-sm;
+  }
+  .px-card-elevated {
+    @apply rounded-2xl border border-px-line bg-px-elevated/90 shadow-card backdrop-blur-sm;
+  }
+  .px-panel {
+    @apply rounded-xl border border-px-line bg-px-bg2/80;
+  }
+  .px-btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-px-primary/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .px-btn-primary {
+    @apply px-btn bg-px-primary text-white hover:bg-blue-500 shadow-glow;
+  }
+  .px-btn-secondary {
+    @apply px-btn border border-px-line bg-px-elevated/60 text-px-ink hover:bg-px-elevated hover:border-white/10;
+  }
+  .px-btn-ghost {
+    @apply px-btn text-px-muted hover:text-px-ink hover:bg-white/5;
+  }
+  .px-input {
+    @apply w-full min-h-[44px] rounded-xl border border-px-line bg-px-bg2/80 px-3 py-2.5 text-sm text-px-ink placeholder:text-px-muted/70 outline-none transition focus:border-px-primary/50 focus:ring-2 focus:ring-px-primary/20;
+  }
+  .px-select {
+    @apply px-input pr-9 appearance-none;
+  }
+  .px-badge {
+    @apply inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium border;
+  }
+  .px-table {
+    @apply w-full min-w-[640px] text-sm;
+  }
+  .px-table thead th {
+    @apply border-b border-px-line px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-px-muted bg-px-bg2/40;
+  }
+  .px-table tbody td {
+    @apply border-b border-px-line/70 px-4 py-3 text-px-ink/90;
+  }
+  .px-table tbody tr {
+    @apply transition-colors hover:bg-white/[0.03];
+  }
+  .px-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .px-muted {
+    @apply text-px-muted;
+  }
+  .px-link {
+    @apply text-px-primary hover:text-px-cyan transition-colors;
+  }
+  .px-section-title {
+    @apply font-display text-xl font-semibold tracking-tight text-px-ink;
+  }
+  .px-page-title {
+    @apply font-display text-2xl md:text-3xl font-bold tracking-tight text-px-ink;
+  }
+}
+
+/* Live dashboard value change feedback */
+@keyframes px-flash-up {
+  0% { color: #34d399; text-shadow: 0 0 14px rgba(52, 211, 153, 0.65); }
+  100% { color: inherit; text-shadow: none; }
+}
+@keyframes px-flash-down {
+  0% { color: #fb7185; text-shadow: 0 0 14px rgba(251, 113, 133, 0.65); }
+  100% { color: inherit; text-shadow: none; }
+}
+.px-live {
+  display: inline-block;
+  border-radius: 6px;
+}
+.px-live-up { animation: px-flash-up 900ms ease-out; }
+.px-live-down { animation: px-flash-down 900ms ease-out; }
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140,154,179,0.35) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(140,154,179,0.35);
+    border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
