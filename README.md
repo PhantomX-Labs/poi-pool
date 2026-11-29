@@ -12,7 +12,7 @@ Live PoI Power is the sum of `min(download, upload)` across online workers with 
 
 Rewards are `90% PoI contributors / 10% verifiers` with no pool subsidy. The verifier share is paid directly by the PhantomX coinbase; the pool sends only the contributor share in one batched `sendmany` every 10 minutes after 100 confirmations. Fee targets `2`/`4`/`6` set per-batch fees of `0.1`/`0.01`/`0.001` coin and change broadcast priority only. Malformed reward addresses are rejected before batching and stay pending with an audit result; failed attempts keep their atoms pending and never show a fabricated txid. Payment History shows `Time`, `Wallet`, `Amount`, `Status`, and `Transaction`, with an explicit reason when a transaction is unavailable.
 
-The public dashboard hides Qt-only rows, cumulative totals, empty panels, separate coin pages, and wallet detail pages; the underlying APIs remain for clients and selectors. Blocks are ordered by `height DESC, ts DESC`, effort is `elapsed / target_block_interval_seconds` and may exceed `100%`, and all natural-language documentation and UI text are English-only. Runtime versions and installation steps are unchanged below. For node/RPC settings, see [docs/PHANTOMX-NODE.md](docs/PHANTOMX-NODE.md). For the complete HTTP API, see [docs/API.md](docs/API.md) or query the running service at `GET /api/docs` (OpenAPI 3.0.3).
+The public dashboard hides Qt-only rows, cumulative totals, empty panels, separate coin pages, and wallet detail pages; the underlying APIs remain for clients and selectors. Blocks are ordered by `height DESC, ts DESC`, effort is `elapsed / target_block_interval_seconds` and may exceed `100%`, and all natural-language documentation and UI text are English-only. PoI Difficulty is a separate display-only Core pacing ratio (`max(1, blocktime_base_ms / target_block_interval_ms)`); it is shown only by the PoI pool dashboard, formatted from the exact numeric Core value without local calculation, is not a PoW hash target, and does not change consensus, authorization, scoring, or rewards. It reports `Not Available` when Core cannot be read. Runtime versions and installation steps are unchanged below. For node/RPC settings, see [docs/PHANTOMX-NODE.md](docs/PHANTOMX-NODE.md). For the complete HTTP API, see [docs/API.md](docs/API.md) or query the running service at `GET /api/docs` (OpenAPI 3.0.3). The implementation plan is in [docs/POI_DIFFICULTY_PLAN.md](docs/POI_DIFFICULTY_PLAN.md).
 
 ## Endpoints and coin identity
 
@@ -98,6 +98,18 @@ The dashboard and admin panel are then available at:
 
 - Public site: `http://localhost:3000`
 - Admin panel: `http://localhost:3000/admin/login`
+
+### PhantomX daemon RPC
+
+Set the real daemon endpoint before starting the pool. The committed YAML keeps environment placeholders so no secret or machine-specific URL is stored in Git:
+
+```bash
+export PHX_RPC_URL=http://127.0.0.1:18740
+export PHX_RPC_USER=u
+export PHX_RPC_PASSWORD=replace-with-the-daemon-token
+```
+
+A coin RPC configured in the Admin Panel overrides these defaults at runtime. PhantomX mode is read-only monitoring: the pool reads chain height, tip, finality, certificate, reward, PoI difficulty, and checkpoint/resync state from Core using named JSON-RPC parameters. It never asks Core to generate or submit blocks. `/api/status.rpc.ok` is true only when a Core call actually succeeded; `network.synced` also requires a real height. See [docs/API.md](docs/API.md#phantomx-daemon-rpc-reads) for the full contract.
 
 ### Automated installers
 

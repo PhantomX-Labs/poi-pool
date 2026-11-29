@@ -1,8 +1,8 @@
 # Dashboard screenshots (Firefox headless)
 
-Screenshots diambil dari `http://127.0.0.1:3000` memakai Firefox headless + WebDriver.
+Screenshots were taken from `http://127.0.0.1:3000` using Firefox headless + WebDriver.
 
-Catatan: Firefox headless di environment ini memiliki minimum jendela sekitar 500px. Permintaan viewport 320px resolver menjadi **488px CSS**. Screenshot `*-500.png` therefore represents the smallest mobile-like width obtainable here, not a true 320px device viewport.
+Note: Firefox headless in this environment has a minimum window size of about 500px. A 320px viewport request resolves to **488px CSS**. The `*-500.png` screenshot therefore represents the smallest mobile-like width obtainable here, not a true 320px device viewport.
 
 ## Overview
 

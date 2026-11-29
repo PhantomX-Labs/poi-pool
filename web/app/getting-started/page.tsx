@@ -100,17 +100,18 @@ export default function GettingStartedPage() {
                   </div>
                   <div className="rounded-xl border border-px-line/70 bg-px-bg2/40 p-3">
                     <div className="font-medium text-px-ink">2. Register the worker with this pool</div>
-                    <p className="mt-1 text-px-muted">The wallet registration sends the worker identity, reward address, declared capacity and auth token to the pool. Do not reuse another worker&apos;s token.</p>
+                    <p className="mt-1 text-px-muted">The wallet registration sends only the pool domain, worker name, payout address, and informational capacity metadata. No auth token, keystore, or signing key is required.</p>
                     <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-px-bg p-3 font-mono text-xs text-px-ink">{`POST ${poolApi}/api/poi/register
 {
-  "worker_id": "<worker-id>",
-  "operator_id": "<operator-id>",
-  "role": "poi_worker",
-  "auth_token": "<your-token>",
-  "capacity_bytes": 104857600,
-  "declared_mbps": 100,
+  "protocol_version": 2,
+  "pool_domain": "<pool-domain>",
+  "pool_id": "<canonical-pool-id>",
+  "worker_id": "<pool-id>/<your-reward-address>.<worker-name>",
   "worker_name": "<worker-name>",
-  "address": "<your-reward-address>"
+  "address": "<your-reward-address>",
+  "role": "poi_worker",
+  "capacity_bytes": 104857600,
+  "declared_mbps": 100
 }`}</pre>
                   </div>
                   <div className="rounded-xl border border-px-line/70 bg-px-bg2/40 p-3">

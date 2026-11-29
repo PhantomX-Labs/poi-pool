@@ -25,16 +25,18 @@ export default function PaymentsPage() {
     if (!silent) setLoading(true);
     try {
       setError(null);
-      const [res, status] = await Promise.all([
-        getPayments({limit, offset}),
-        getPayoutStatus().catch(() => null),
-      ]);
+      const status = await getPayoutStatus().catch(() => null);
       setPayoutState(status);
+      // Audit attempts are prepended to the on-chain history, so shift the
+      // database offset by their count to keep page boundaries exact.
+      const auditCount = Array.isArray(status?.last_results) ? status.last_results.length : 0;
+      const dbOffset = Math.max(0, offset - auditCount);
+      const res = await getPayments({limit, offset: dbOffset});
       const dbPayments = Array.isArray(res?.payments) ? res.payments : [];
       // Failed payout attempts live in the payout engine's last_results audit
       // array, not in the on-chain payments table. Surface them on page 1 so
       // the audit trail is not silently empty after a cycle without a send.
-      const auditRows = offset === 0 && Array.isArray(status?.last_results)
+      const auditRows = dbOffset === 0 && Array.isArray(status?.last_results)
         ? status.last_results.map((r: any) => ({
             ts: status?.last_run ? Date.parse(status.last_run) : Date.now(),
             address: r.address,
@@ -52,8 +54,8 @@ export default function PaymentsPage() {
         seen.add(key);
         return true;
       });
-      setRows(merged);
-      setTotal((res?.total ?? dbPayments.length) + auditRows.length);
+      setRows(merged.slice(0, limit));
+      setTotal((res?.total ?? dbPayments.length) + auditCount);
     } catch (e: any) {
       setError(e?.message || 'Payment history unavailable');
     } finally {
@@ -85,6 +87,10 @@ export default function PaymentsPage() {
   const feeTierText = feeTier
     ? `${feeTier.confirmation_target} conf · ${fmtCoinAmount(feeTier.fee)} fee`
     : 'not_available';
+  const payoutIntervalMs = payoutState?.schedule?.interval_ms || payoutState?.interval_ms || 600000;
+  const payoutCycleText = payoutIntervalMs < 60000
+    ? `${payoutIntervalMs / 1000} sec`
+    : `${payoutIntervalMs / 60000} min`;
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -113,7 +119,7 @@ export default function PaymentsPage() {
             {' · '}Recorded payments <span className="font-mono text-px-ink">{fmtNum(payoutState?.payments?.length || 0, 0)}</span>
             {' · '}Audit attempts <span className="font-mono text-px-ink">{fmtNum(payoutState?.last_results?.length || 0, 0)}</span>
             {' · '}Next payment <span className="font-mono text-px-ink">{nextPaymentValue}</span>
-            {' · '}Cycle <span className="font-mono text-px-ink">{payoutState?.schedule?.interval_minutes || 10} min · sendmany</span>
+            {' · '}Cycle <span className="font-mono text-px-ink">{payoutCycleText} · sendmany</span>
             {' · '}Fee tier <span className="font-mono text-px-ink">{feeTierText}</span>
             <div className="mt-1">Reward maturity stays at 100 confirmations; the 2/4/6 target only selects the batch fee. Failed attempts are kept for audit but have no on-chain transaction id; only sent rows link to a real transaction.</div>
           </div>

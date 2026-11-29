@@ -12,7 +12,7 @@ All responses use JSON unless marked as SSE (`text/event-stream`). Public REST c
 - Measured download/upload values are accepted only from a pool-observed probe with server-counted bytes, a SHA-256 download receipt chain, and pool-issued ping echo for RTT/jitter. The pool signs verified throughput to Core before it is reported to a wallet. Client-supplied values, loopback/private sources, forged proofs, stale results, and Core rejections return `not_available` / `null`. Authorization and rewards are unchanged.
 - Starting PoI is **not** a contribution. A contribution is submitted only after a completed interval. Stop revokes pool authority; a later heartbeat cannot re-enable production.
 - A PoI block requires an active pool session, contribution, verifier certificate, and BFT finalization. Finalization is `finalization_only`. Rewards are `90% PoI contributors / 10% verifiers`, with no pool subsidy.
-- PoW hashrate and difficulty are not applicable in PoI mode and are reported as `not_available`.
+- PoW hashrate and PoW difficulty are not applicable in PoI mode and are reported as `not_available`. A separate read-only `poi_difficulty` is a Core pacing ratio (`max(1, blocktime_base_ms / target_block_interval_ms)`), unitless, and not a consensus target or PoW hash difficulty.
 - Separate wallet pages and their browser routes were removed. The wallet statistics API and the overview **Miner (PoI)** address lookup remain; no wallet detail page is generated.
 - Separate coin pages and coin dashboard links were removed. `/api/coins` remains only to populate coin selectors; no `/coin`, `/coin/{symbol}`, or `/coins` browser page is served.
 - Blocks are ordered newest-first by `height DESC, ts DESC`, never by timestamp alone. `finality_status: finalized` means BFT-finalized; `bft_role: finalization_only` means finalization attestation only, not PoW mining. They are separate response fields and separate UI columns.
@@ -20,13 +20,41 @@ All responses use JSON unless marked as SSE (`text/event-stream`). Public REST c
 - The payout engine settles every `10` minutes from its recorded `last_run`. One on-chain `sendmany` transaction pays all eligible contributors in that cycle, with one batch fee. The `10%` verifier share is paid directly by the PhantomX chain coinbase and is never re-sent by the pool. Failed or ambiguous batches leave atoms in `pending_balances`; a successful batch removes them.
 - The batch fee has three confirmation targets: `2` confirmations = `0.1` coin, `4` = `0.01` coin, and `6` = `0.001` coin. The default is `6`. These targets select broadcast priority only; reward maturity remains `100` confirmations. The target can be set in `payouts.confirmation_target` or with admin setting `payout_confirmation_target`.
 
+## PhantomX daemon RPC reads
+
+`config/pool.yaml` uses `${PHX_RPC_URL}`, `${PHX_RPC_USER}`, and `${PHX_RPC_PASSWORD}` placeholders so the real endpoint can be supplied by `.env` or the process environment without editing committed YAML. A coin configured in the Admin Panel remains the runtime authority once present. In PhantomX mode the pool is a read-only monitor: it never calls `getblocktemplate` or `submitblock`, and `network.miningRpc` stays `unavailable`.
+
+Every PhantomX Core call uses named object parameters. Core accepts JSON positional arrays but ignores their values, so array-style calls silently returned height `0` or empty results. The monitor reads `getblockchaininfo`, `getbestblockhash`, `getblockcount`, `getmininginfo`, `getnetworkinfo`, `getfinalityinfo`, `getcheckpointstatus`, and `getblockreward` for `/api/status`. Block pages also read `getblock` with `{hash}`, `getblockhash` with `{height}`, and `getblockreward` with `{height}`. Finalized-block backfill reads `getpoiblockbinding` with `{block_hash}`. PoI Difficulty reads `getpoiinfo` directly. Admin RPC tests use named params too, so a failed test can no longer report `ok=true` with empty chain data.
+
+`/api/status.rpc.ok` is now derived from real probe results. It is `true` only when at least one Core call succeeds; otherwise `lastError` contains the endpoint error and `success_count` is `0`. `network.synced` additionally requires a finite chain height. `network.checkpoint_enabled`, `network.checkpoint_state`, and `network.checkpoint_resync_required` mirror `getcheckpointstatus`, so the dashboard cannot hide a required resync.
+
+## PoI Difficulty (display-only)
+
+PoI Difficulty is a **display-only** pacing ratio read from Core `getpoiinfo` and shown only by the pool's PoI dashboard. The pool does not calculate or infer the ratio locally; it formats the exact numeric Core value with six decimals. It does not change consensus, block validation, finality, rewards, contribution accounting, or Stratum behaviour. The Core field `difficulty_availability` continues to describe PoW difficulty availability and stays `not_available` in PoI mode; the pool does not reinterpret it.
+
+```text
+poi_difficulty = max(1, blocktime_base_ms / target_block_interval_ms)
+```
+
+| Field | Type | Availability |
+| --- | --- | --- |
+| `poi_difficulty` | number or `null` | `null` when Core is unreachable or returns an invalid value |
+| `poi_difficulty_display` | string | `"1.000000"` or `"Not Available"` |
+| `poi_difficulty_availability` | string | `"available"` or `"not_available"` |
+| `poi_difficulty_source` | string | `"core_getpoiinfo"` or `"not_available"` |
+| `poi_difficulty_formula` | string | Formula text describing the Core pacing ratio |
+| `poi_difficulty_inputs` | object or `null` | `blocktime_base_ms` and `target_block_interval_ms` when Core reports them |
+| `poi_difficulty_reason` | string or `null` | `null` when available; reason text when unavailable |
+
+The pool only accepts a finite positive numeric Core `difficulty`, caches successful reads for `5` seconds, and returns the unavailable form after a failed read. It never defaults to a local value, never uses PoW `network.difficulty` as a fallback, and never writes this value back to Core. See [docs/POI_DIFFICULTY_PLAN.md](POI_DIFFICULTY_PLAN.md) for the full implementation plan.
+
 ## Public dashboard and pool endpoints
 
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/docs` | Live OpenAPI contract for every endpoint in this document |
 | GET | `/api/events` | Global sanitized SSE stream with sequence ids |
-| GET | `/api/status` | Pool/daemon status, verified PoI Power, configuration-only declared capacity, measurement availability, finality, and real current effort |
+| GET | `/api/status` | Pool/daemon status, verified PoI Power, configuration-only declared capacity, measurement availability, finality, real current effort, and display-only PoI Difficulty |
 | GET | `/api/overview` | Aggregated dashboard overview for the active coin |
 | GET | `/api/miners` | Miners for the active coin (`limit`, `offset`, `q`) |
 | GET | `/api/workers` | Workers for the active coin (`limit`, `offset`, `q`); PoI rows include `poi_mode`, `declared_capacity_bytes`, `declared_capacity_display`, `valid_shares` (accepted contributions), `units`, and `hashrate: null` |
@@ -55,23 +83,25 @@ All responses use JSON unless marked as SSE (`text/event-stream`). Public REST c
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/poi/info` | PoI mode, epoch, reward model, verifier quorum, finality role |
+| GET | `/api/poi/info` | PoI mode, epoch, reward model, verifier quorum, finality role, `protocol_version`, and canonical `worker_id` format |
 | GET | `/api/poi/stats` | Rolling contribution rates and cumulative accounting totals |
 | GET | `/api/poi/workers` | PoI workers (`limit`, `offset`) |
 | GET | `/api/poi/worker` | One worker by `worker_id`, including verified measurement fields |
 | GET | `/api/poi/series` | Contribution-unit series (`range`, `coin_id`) |
 | GET | `/api/poi/size` | Active worker count and declared pool capacity |
-| POST | `/api/poi/capacity` | Legacy declared-capacity metadata update; never sets measured throughput |
-| POST | `/api/poi/register` | Authenticated worker registration; not a contribution or authorization |
-| POST | `/api/poi/submit` | Attested share submission; requires certificate and valid session |
-| POST | `/api/poi/offline` | Mark worker offline, revoke session authority, and withdraw its Core measurement attestation |
+| POST | `/api/poi/capacity` | Token-free declared-capacity metadata update; never sets measured throughput |
+| POST | `/api/poi/register` | Token-free worker registration; not a contribution or authorization |
+| POST | `/api/poi/submit` | Token-free attested share submission; requires the unchanged certificate/finality flow and a valid pool session |
+| POST | `/api/poi/offline` | Token-free, idempotent offline by `worker_id`; revokes session authority and withdraws its Core measurement attestation |
+
+All worker POST bodies accept `protocol_version`. Current clients send `2` and never send `auth_token` or `authToken`. Legacy version `1` requests are accepted during the compatibility window with any legacy token field ignored; token fields are rejected for version `2` and whenever Core height is at least `8000`. If Core height is unavailable, legacy version `1` remains accepted. Request bodies are capped at `16384` bytes for these endpoints. The canonical worker ID is `pool_id/address.worker_name`.
 
 ## LibreSpeed-compatible pool-observed probe
 
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/speedtest/config` | Probe limits and configuration |
-| POST | `/api/speedtest/session` | Authenticated, address-bound session (`worker_id`, `auth_token`) |
+| POST | `/api/speedtest/session` | Token-free, address-bound session (`worker_id`) for an active registered worker |
 | GET | `/api/speedtest/garbage` | Pool-generated random download payload (`session`, `ckSize`) |
 | GET | `/api/speedtest/empty` | Download acknowledgement probe (`session`) |
 | POST | `/api/speedtest/empty` | Upload body counted by the pool (`session`) |
@@ -103,13 +133,13 @@ The public dashboard's **Miner (PoI)** card stays in an explicit `no miner` stat
 
 A newly finalized block from `POST /api/poi/submit` is recorded through the same path using the real binding returned by the verifier/BFT flow. Blocks without a pool binding or without finality are never shown as pool blocks.
 
-The payout cycle runs in the unified pool process every `10` minutes, scheduled from its recorded `last_run`. Each PhantomX coinbase pays `90%` of the block reward to the pool's configured `reward.pool_poi_address` and `10%` directly to an online registered verifier address. The pool distributes only that contributor share from finalized pool blocks with at least `100` confirmations, by real contribution units. The Blocks page `Contributor` cell shows this pool POI reward address, not the worker payout address. Contributor payouts go to `poi_workers.address`; a worker id such as `<address>.qt-wallet` is never used as a payout address. A malformed reward address is rejected before batching so it cannot invalidate every genuine recipient; its amount stays pending and is audited without a payment row or txid. The pool's own `pool_poi_reward_address` is also excluded from `sendmany` recipients: the pool keeps its own share instead of sending it to itself. A change output may still return unspent wallet value to that address; change is not a payout and is never recorded as one. Verifier addresses are never added to the pool batch, because that would pay them twice and would require the pool wallet to spend coins it does not hold. Only registered verifiers with a fresh heartbeat are eligible; the daemon's `reward.verifier_address`/`reward.verifier_addresses` allowlist and `reward.verifier_rolling` setting control the 1-based rotation over online verifiers. All contributor recipients in one cycle are paid by a single on-chain `sendmany` transaction with one fee, not sequential per-address sends. The fee tier targets `2`, `4`, or `6` confirmations at `0.1`, `0.01`, or `0.001` coin per batch respectively; the default is `6`. This is not a maturity change: maturity remains `100` confirmations. A successful batch removes the settled amount from `pending_balances`; a failed or ambiguous batch keeps it pending for a later cycle and records a `failed` attempt with no txid. Height `1` is excluded because PhantomX genesis has no spendable contributor UTXO. Until a block matures, `/api/payments` is an empty list and the Payments page shows the real payout state instead of an invented balance.
+The payout cycle runs in the unified pool process every `10` minutes, scheduled from its recorded `last_run`. Each PhantomX coinbase pays `90%` of the block reward to the pool contributor address and `10%` directly to an online registered verifier address. The target design carries that pool contributor address in the verifier-attested candidate so no manual `reward.pool_poi_address` is required; until the gated Core consensus change is activated, the running daemon continues to use its configured value. The pool distributes only that contributor share from finalized pool blocks with at least `100` confirmations, by real contribution units. The Blocks page `Contributor` cell shows this pool POI reward address, not the worker payout address. Contributor payouts go to `poi_workers.address`; a worker id such as `<address>.qt-wallet` is never used as a payout address. A malformed reward address is rejected before batching so it cannot invalidate every genuine recipient; its amount stays pending and is audited without a payment row or txid. The pool's own `pool_poi_reward_address` is also excluded from `sendmany` recipients: the pool keeps its own share instead of sending it to itself. A change output may still return unspent wallet value to that address; change is not a payout and is never recorded as one. Verifier addresses are never added to the pool batch, because that would pay them twice and would require the pool wallet to spend coins it does not hold. Only registered verifiers with a fresh heartbeat are eligible; the daemon's `reward.verifier_address`/`reward.verifier_addresses` allowlist and `reward.verifier_rolling` setting control the 1-based rotation over online verifiers. All contributor recipients in one cycle are paid by a single on-chain `sendmany` transaction with one fee, not sequential per-address sends. The fee tier targets `2`, `4`, or `6` confirmations at `0.1`, `0.01`, or `0.001` coin per batch respectively; the default is `6`. This is not a maturity change: maturity remains `100` confirmations. A successful batch removes the settled amount from `pending_balances`; a failed or ambiguous batch keeps it pending for a later cycle and records a `failed` attempt with no txid. Height `1` is excluded because PhantomX genesis has no spendable contributor UTXO. Until a block matures, `/api/payments` is an empty list and the Payments page shows the real payout state instead of an invented balance.
 
 ## Payout and realtime endpoints
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/payout/status` | PPLNS window status and PoI reward split, including `schedule` (`interval_ms: 600000`, `next_payment_at`, `fee_tier`), `fee_tiers`, `pending_balances`, and the last recorded cycle results |
+| GET | `/api/payout/status` | PPLNS window status and PoI reward split, including `schedule` (`interval_ms` from `payouts.interval_ms`, `next_payment_at`, `fee_tier`), `fee_tiers`, `pending_balances`, and the last recorded cycle results |
 | GET | `/api/realtime/status` | SSE connection state and degraded REST fallback state |
 
 ## Admin endpoints
