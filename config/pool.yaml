@@ -7,9 +7,12 @@ network:
   # PhantomX uses read-only monitoring RPC. The pool must never call PoW
   # getblocktemplate/submitblock on a pool-authorized daemon.
   protocol: "phantomx"
-  rpc_url: "http://127.0.0.1:18740"
-  rpc_user: "u"
-  rpc_password: "local-dev-token"
+  # These placeholders let .env / systemd environment select the real daemon
+  # without editing the committed YAML. The Admin Panel coin RPC remains the
+  # runtime authority once configured.
+  rpc_url: "${PHX_RPC_URL:-http://127.0.0.1:18740}"
+  rpc_user: "${PHX_RPC_USER:-u}"
+  rpc_password: "${PHX_RPC_PASSWORD:-local-dev-token}"
   timeout: 30000
 
 stratum:
@@ -27,7 +30,8 @@ algorithm:
 mining:
   pool_script_hex: ""
   coinbase_tag: "/PhantomXPool/"
-  solo_enabled: true
+  # Solo mining is outside the approved PhantomX pool-mining scope.
+  solo_enabled: false
   min_difficulty: 1
   max_difficulty: 1000000
   default_difficulty: 256
@@ -36,6 +40,20 @@ mining:
   retarget_time: 60
   variance_percent: 30
   max_jump_percent: 100
+
+metrics:
+  # Allow one real PoI share every 10 seconds from the terminal miner.
+  min_share_interval_seconds: 10
+
+# Token-free worker wire policy. Legacy token fields are ignored for version 1
+# until Core height 8000 and are forbidden for current clients.
+worker_protocol:
+  current_version: 2
+  min_version: 1
+  legacy_token_cutover_height: 8000
+  max_request_bytes: 16384
+  max_clock_skew_ms: 300000
+  challenge_ttl_ms: 120000
 
 verification:
   enabled: true

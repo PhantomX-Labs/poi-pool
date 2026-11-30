@@ -175,6 +175,8 @@ export default function OverviewPage() {
   const networkPoiRate = status?.network_poi_rate ?? null;
   const networkPoiTarget = status?.network_poi_target ?? null;
   const net = status?.network || {};
+  // Display-only Core value. The pool never computes this ratio locally.
+  const poiDifficulty = status?.poi_difficulty_display ?? 'Not Available';
   const netConnections = net.connections ?? net.peer_count ?? null;
   const daemonVersion = net.subversion || net.daemon_version || null;
   const blockRewardAtoms = net.block_reward_atoms ?? null;
@@ -334,9 +336,16 @@ export default function OverviewPage() {
                 <StatusRow tkey="poiMeasuredUpload" id="statsNetMeasuredUpload" icon={<Activity size={14} />} label="Measured Upload" value={status?.poi_measured_upload_bytes_per_sec != null ? `${fmtBytes(status.poi_measured_upload_bytes_per_sec, 3)}/s` : 'Not Available'} note="Verified pool-observed throughput" />
                 <StatusRow tkey="poiCapacityCheck" id="statsNetCapacityCheck" icon={<Gauge size={14} />} label="Capacity Check" value={status?.poi_capacity_check || 'Not Available'} note={status?.poi_capacity_warning || (status?.poi_capacity_check === 'matched' ? 'Declared capacity matches verified throughput' : 'Verified throughput is authoritative; rewards are unchanged')} />
               </div>
-              <div className="hidden" aria-hidden="true">
-                <StatusRow tkey="networkDifficulty" id="statsNetD" icon={<Gauge size={14} />} label="Difficulty" value="Not Available" />
-              </div>
+              <StatusRow
+                tkey="networkDifficulty"
+                id="statsNetD"
+                icon={<Gauge size={14} />}
+                label="PoI Difficulty"
+                value={poiDifficulty}
+                note={status?.poi_difficulty_availability === 'available'
+                  ? 'Core pacing ratio; not a PoW hash target'
+                  : (status?.poi_difficulty_reason || undefined)}
+              />
               <StatusRow tkey="nodes" id="statsNetNodes" icon={<Users size={14} />} label="Nodes connected" value={netConnections != null ? fmtNum(netConnections, 0) : 'Not Available'} />
               <StatusRow tkey="daemonVersion" id="statsNetV" icon={<Server size={14} />} label="Daemon version" value={daemonVersion || 'Not Available'} />
               <StatusRow tkey="blockReward" id="statsNetR" icon={<Coins size={14} />} label="Block reward" value={blockRewardAtoms != null ? `${fmtNum(blockRewardAtoms, 0)} atoms` : 'Not Available'} />

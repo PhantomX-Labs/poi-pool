@@ -62,7 +62,14 @@ assert.ok(dashboard.includes("if (p === '/api/config' && method === 'GET') {\n  
   'internal config endpoint must require an admin session');
 assert.ok(dashboard.includes('sanitizePublicEvent'), 'SSE events must respect public visibility');
 assert.ok(dashboard.includes('id: ${seq}'), 'SSE frames must carry sequence ids');
-assert.ok(dashboard.includes("'getnetworkhashps'"), 'network hashrate must come from the node RPC');
+assert.ok(dashboard.includes("'getnetworkhashps', {n: 120}"),
+  'non-PoI network hashrate must use named params because Core ignores positional arrays');
+assert.ok(dashboard.includes('if (!isPoiMode(coin)) {'),
+  'PoI mode must not call the unsupported PoW hashrate RPC');
+assert.ok(dashboard.includes("'getblockcount', {}"), 'block height must use named params');
+assert.ok(dashboard.includes("'getblock', {hash}"), 'block metadata must use the named hash param');
+assert.ok(dashboard.includes("'getblockhash', {height: row.height}"),
+  'canonical hash recovery must use the named height param');
 assert.ok(dashboard.includes('pool_hashrate: poiMode ? null'), 'PoI mode must not report a fabricated zero pool hashrate');
 assert.ok(dashboard.includes('hashrate: poiMode ? null'), 'PoI status must not report a fabricated zero pool hashrate');
 assert.ok(dashboard.includes("active_workers_source: 'pool_worker_registry'"),
@@ -82,11 +89,20 @@ assert.ok(dashboard.includes('getPayoutWindowStats'), 'PPLNS estimate must use t
 assert.ok(dashboard.includes('poiCertificateClient.ensureCertificate'), 'PoI submit must require an aggregator certificate');
 assert.ok(dashboard.includes('certificate_hash: verification.certificate_hash'), 'PoI submit must return the certificate hash');
 assert.ok(dashboard.includes('payout_window_top_share'), 'PPLNS contribution weighting must be auditable');
+assert.ok(dashboard.includes("callRpcAsync(rpcCfg, 'getpoiinfo', {})"),
+  'PoI Difficulty must be read from Core getpoiinfo');
+assert.ok(dashboard.includes('poi_difficulty_display: value.toFixed(6)'),
+  'the pool must only format the real Core difficulty value');
+assert.ok(dashboard.includes('poi_difficulty_availability: \'available\''),
+  'PoI Difficulty availability must be explicit');
 
 const stratum = read('lib/stratum.js');
-assert.ok(stratum.includes("'getnetworkinfo', []"), 'node daemon version/connections must come from getnetworkinfo');
-assert.ok(stratum.includes("'getblockreward', [{height}]"), 'live block reward must come from core RPC at the current tip');
-assert.ok(stratum.includes("'getfinalityinfo', []"), 'live finality status must come from core RPC');
+assert.ok(stratum.includes("'getnetworkinfo', {}"), 'node daemon version/connections must come from getnetworkinfo');
+assert.ok(stratum.includes("'getblockreward', {height}"), 'live block reward must use named params because Core ignores positional arrays');
+assert.ok(stratum.includes("'getfinalityinfo', {}"), 'live finality status must come from core RPC');
+assert.ok(stratum.includes("'getcheckpointstatus', {}"), 'live checkpoint/resync state must come from core RPC');
+assert.ok(stratum.includes('rpcProbeState('), 'RPC health must reflect real probe results instead of unconditional ok=true');
+assert.ok(stratum.includes('synced: state.rpc.ok && Number.isFinite(height)'), 'sync status must not report healthy when Core RPC failed');
 
 const dbSrc = read('lib/db.js');
 assert.ok(dbSrc.includes('idx_shares_coin_height_ts'), 'round share lookups must be indexed');
@@ -118,6 +134,12 @@ for (const removed of [
 for (const id of ['statsNetBlocks', 'statsNetHr', 'statsNetD', 'statsNetNodes', 'statsNetV', 'statsNetR', 'statsNetT', 'statsPoolShare', 'priceCoin']) {
   assert.ok(overview.includes(`id="${id}"`), `React network panel must keep legacy id ${id}`);
 }
+assert.ok(!overview.includes('<StatusRow tkey="networkDifficulty" id="statsNetD" icon={<Gauge size={14} />} label="Difficulty" value="Not Available" />'),
+  'PoI Difficulty must not remain hidden as Not Available');
+assert.ok(overview.includes('label="PoI Difficulty"'), 'Network card must label the value PoI Difficulty');
+assert.ok(overview.includes('value={poiDifficulty}'), 'Network card must render the Core-sourced value');
+assert.ok(overview.includes('Core pacing ratio; not a PoW hash target'),
+  'Network card must state that PoI Difficulty is not a PoW hash target');
 for (const id of ['statsNetPoiPower', 'statsNetPoiThreshold', 'statsNetMeasuredDownload', 'statsNetMeasuredUpload', 'statsNetCapacityCheck']) {
   assert.ok(overview.includes(`id="${id}"`), `React network panel must expose PoI-native id ${id}`);
 }
@@ -190,8 +212,8 @@ assert.ok(dbSrc.includes('function getPoiWalletStats'), 'wallet lookup must reso
 assert.ok(dashboard.includes('wallet.poi_mode'), 'wallet API must preserve real PoI worker fields');
 assert.ok(dashboard.includes('hashrate: wallet.hashrate != null ? wallet.hashrate : null'),
   'PoI wallet hashrate must stay null instead of being fabricated as zero');
-assert.ok(!overview.includes('belum di impelementasikan'),
-  'unpaid balance placeholder must not reappear in English-only UI');
+assert.ok(overview.includes("'no miner'"),
+  'unpaid balance placeholder must use the explicit English "no miner" state');
 
 // Separate wallet pages were removed; the overview Miner (PoI) wallet lookup
 // and the public wallet stats API remain the only wallet surfaces.

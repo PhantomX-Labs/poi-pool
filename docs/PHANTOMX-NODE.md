@@ -3,17 +3,17 @@
 PhantomX MiningPool runs **one coin only: PHX**. The Admin Panel coin configuration
 is authoritative at runtime; `config/pool.yaml` and `.env` are fallback defaults.
 
-## Current testnet node
+## Current local/regtest harness node
 
 - JSON-RPC: `http://127.0.0.1:18740`
-- Auth: `u` / `local-dev-token` (token is the HTTP Basic password; user may be any non-empty string)
-- Chain reported by `getblockchaininfo`: `testnet`
+- Auth: `$RPC_USER` / `$RPC_TOKEN` (HTTP Basic password; user may be any non-empty string). Use local development values only for loopback/regtest; never commit real credentials.
+- Chain reported by `getblockchaininfo`: `regtest` in the current PoI verification harness. A public testnet deployment may report `testnet`; verify the chain before treating evidence as testnet evidence.
 - Protocol: `phantomx`; RPC uses **named parameters**
 
 Verify the node:
 
 ```bash
-curl -u u:local-dev-token -H "Content-Type: application/json" \
+curl -u "$RPC_USER:$RPC_TOKEN" -H "Content-Type: application/json" \
   -d '{"jsonrpc":"1.0","id":"1","method":"getblockchaininfo","params":{}}' \
   http://127.0.0.1:18740
 ```

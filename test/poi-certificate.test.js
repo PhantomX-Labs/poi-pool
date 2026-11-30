@@ -8,6 +8,8 @@ const {defaults} = require('../lib/config');
 const {
   createPoiCertificateClient,
   deterministicIds,
+  snapshotFor,
+  withSnapshotId,
   privateKeyFromSecretHex,
   verifyAttestationSignature,
 } = require('../lib/poi-verification');
@@ -27,9 +29,12 @@ const workerId = 'poi-worker-cert';
 const epoch = 7;
 const evidenceHashHex = 'a'.repeat(64);
 const certificateHash = 'b'.repeat(64);
+const units = 42;
+const poolRewardAddress = 'phx1poolreward';
 
 const cfg = {
   network: {network: 'mainnet'},
+  pool: {domain: 'pool.example.test'},
   verification: {
     enabled: true,
     require_active_pool_session: true,
@@ -38,6 +43,7 @@ const cfg = {
     verifier_count: 2,
     verifier_pubkey: verifier.pub,
     verifier_secret_hex: verifier.secret,
+    pool_reward_address: poolRewardAddress,
     aggregator_pubkey: aggregator.pub,
     aggregator_secret_hex: aggregator.secret,
   },
@@ -50,6 +56,7 @@ for (const key of ['verifier_pubkey', 'verifier_secret_hex', 'aggregator_pubkey'
 assert.strictEqual(privateKeyFromSecretHex(verifier.secret).publicKeyHex, verifier.pub, 'test verifier secret is a valid libsodium key');
 
 const ids = deterministicIds(cfg, workerId, epoch, evidenceHashHex);
+const expectedSnapshot = withSnapshotId(snapshotFor(ids, epoch, units));
 
 function makeRpc({existingCertificate = null, failBuild = false} = {}) {
   const calls = [];
@@ -98,6 +105,7 @@ function makeRpc({existingCertificate = null, failBuild = false} = {}) {
             result: params.result,
             timestamp: Number(params.timestamp),
             expires_at: Number(params.expires_at),
+            ...withSnapshotId(snapshotFor(ids, epoch, units)),
           };
           signatures.push({att, signature: params.signature});
           verifiers.add(params.verifier_pubkey);
@@ -113,6 +121,14 @@ function makeRpc({existingCertificate = null, failBuild = false} = {}) {
               result: 'accept',
               quorum_required: '2',
               quorum_achieved: '2',
+              epoch_id: String(epoch),
+              pool_id: expectedSnapshot.pool_id,
+              pool_reward_address: expectedSnapshot.pool_poi_reward_address,
+              units: String(expectedSnapshot.units),
+              window_from: String(expectedSnapshot.window_from),
+              window_to: String(expectedSnapshot.window_to),
+              worker_contribution_root: expectedSnapshot.worker_contribution_root,
+              snapshot_id: expectedSnapshot.snapshot_id,
               aggregator_pubkey: params.aggregator_pubkey,
             },
           };
@@ -134,7 +150,7 @@ function heavyCalls(calls) {
 (async () => {
   const first = makeRpc();
   const client = createPoiCertificateClient({cfg, rpc: first.rpc});
-  const result = await client.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex});
+  const result = await client.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex, units});
 
   assert.strictEqual(result.status, 'verified', 'certificate flow completes');
   assert.strictEqual(result.certificate_hash, certificateHash, 'certificate hash is returned by the pool');
@@ -154,10 +170,13 @@ function heavyCalls(calls) {
   assert.strictEqual(buildCall.params.epoch_id, String(epoch), 'certificate is bound to the share epoch');
   assert.strictEqual(buildCall.params.evidence_hash, evidenceHashHex, 'certificate is bound to the share evidence');
   assert.strictEqual(buildCall.params.aggregator_secret_hex, aggregator.secret, 'configured aggregator secret is used for signing on the node');
+  assert.strictEqual(buildCall.params.pool_reward_address, poolRewardAddress, 'certificate binds the verifier-attested pool reward address');
+  assert.strictEqual(buildCall.params.pool_id, ids.poolId, 'certificate binds the canonical pool id');
+  assert.strictEqual(buildCall.params.snapshot_id || expectedSnapshot.snapshot_id, expectedSnapshot.snapshot_id, 'certificate binds the canonical snapshot');
   assert.ok(!JSON.stringify(result).includes(verifier.secret) && !JSON.stringify(result).includes(aggregator.secret), 'secrets are never returned');
 
   const before = heavyCalls(first.calls);
-  const cached = await client.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex});
+  const cached = await client.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex, units});
   assert.strictEqual(cached.reused, true, 'an identical share reuses the cached certificate');
   assert.strictEqual(cached.certificate_hash, certificateHash, 'cached certificate hash is stable');
   assert.strictEqual(heavyCalls(first.calls), before, 'cached reuse does not create duplicate assignments or certificates');
@@ -170,12 +189,20 @@ function heavyCalls(calls) {
       result: 'accept',
       quorum_required: '2',
       quorum_achieved: '2',
+      epoch_id: String(epoch),
+      pool_id: expectedSnapshot.pool_id,
+      pool_reward_address: expectedSnapshot.pool_poi_reward_address,
+      units: String(expectedSnapshot.units),
+      window_from: String(expectedSnapshot.window_from),
+      window_to: String(expectedSnapshot.window_to),
+      worker_contribution_root: expectedSnapshot.worker_contribution_root,
+      snapshot_id: expectedSnapshot.snapshot_id,
       aggregator_pubkey: aggregator.pub,
     },
   };
   const second = makeRpc({existingCertificate: existingCert});
   const freshClient = createPoiCertificateClient({cfg, rpc: second.rpc});
-  const reused = await freshClient.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex});
+  const reused = await freshClient.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex, units});
   assert.strictEqual(reused.reused, true, 'a fresh client discovers an existing certificate');
   assert.strictEqual(reused.certificate_hash, existingCert.hash, 'fresh client returns the existing certificate hash');
   assert.strictEqual(heavyCalls(second.calls), 0, 'existing certificate is not rebuilt');
@@ -183,7 +210,7 @@ function heavyCalls(calls) {
   const failing = makeRpc({failBuild: true});
   const failingClient = createPoiCertificateClient({cfg, rpc: failing.rpc});
   await assert.rejects(
-    () => failingClient.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex}),
+    () => failingClient.ensureCertificate({coinId: 1, workerId, epoch, evidenceHashHex, units}),
     (e) => {
       assert.ok(/did not accept the evidence/.test(e.message), 'failed certificate verification has a clear error');
       assert.ok(!e.message.includes(verifier.secret) && !e.message.includes(aggregator.secret), 'secrets are never logged or exposed in errors');

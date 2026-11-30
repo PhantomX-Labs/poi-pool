@@ -62,4 +62,4 @@ pool logs
 ## Notes
 - Do not expose the node RPC port to the internet.
 - Make sure the `phr_hash` helper is built successfully (`algorithm\phr-256-yp\build\Release\phr_hash.exe`); without it, share verification cannot run.
-- Validate `getblocktemplate` and `submitblock` against a real PhantomX node before production (coinbase/consensus rules are chain-specific).
+- Validate read-only PoI RPC availability against a real PhantomX node before production (named parameters, `getpoiinfo`, `getfinalityinfo`, `getcertificate`, `verifier_list`, `aggregator_list`, and checkpoint status). The PoI pool does not use `getblocktemplate` or `submitblock`.

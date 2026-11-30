@@ -86,7 +86,7 @@ function WorkersContent() {
         eyebrow="PhantomX Mining Pool"
         title="Workers Monitoring"
         description={poiMode
-          ? 'Monitor registered Proof of Internet workers with real declared capacity, accepted contribution shares, units, and BFT-finalized block activity. Hashrate is not applicable to PoI.'
+          ? 'Monitor registered Proof of Internet workers with real declared capacity, accepted contribution shares, and units. Hashrate is not applicable to PoI.'
           : 'Monitor connected workers with real-time status, hashrate, and share statistics. Search, filter, and paginate across workers.'}
         actions={
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
@@ -123,7 +123,7 @@ function WorkersContent() {
               <table className="px-table min-w-[980px]">
                 <thead>
                   {poiMode ? (
-                    <tr><th>Worker</th><th>Reward address</th><th>Role</th><th>Status</th><th>Declared capacity</th><th>Contributions</th><th>Units</th><th>Last Finalized Block</th></tr>
+                    <tr><th>Worker</th><th>Reward address</th><th>Role</th><th>Status</th><th>Declared capacity</th><th>Contributions</th><th>Units</th></tr>
                   ) : (
                     <tr><th>Worker</th><th>Wallet</th><th>Coin</th><th>Status</th><th>Hashrate</th><th>Avg 24h</th><th>Valid</th><th>Invalid</th><th>Stale</th><th>Last Block Found</th></tr>
                   )}
@@ -140,7 +140,6 @@ function WorkersContent() {
                           <td className="text-xs text-px-ink">{w.declared_capacity_display || 'Not Available'}</td>
                           <td><LiveValue value={w.valid_shares}>{fmtNum(w.valid_shares, 0)}</LiveValue></td>
                           <td><LiveValue value={w.units}>{w.units != null ? fmtNum(w.units, 0) : 'N/A'}</LiveValue></td>
-                          <td className="text-xs text-px-muted"><LiveValue value={w.last_block_found}>{w.last_block_found ? fmtAgo(w.last_block_found) : 'N/A'}</LiveValue></td>
                         </>
                       ) : (
                         <>

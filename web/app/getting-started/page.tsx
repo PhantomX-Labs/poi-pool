@@ -100,17 +100,18 @@ export default function GettingStartedPage() {
                   </div>
                   <div className="rounded-xl border border-px-line/70 bg-px-bg2/40 p-3">
                     <div className="font-medium text-px-ink">2. Register the worker with this pool</div>
-                    <p className="mt-1 text-px-muted">The wallet registration sends the worker identity, reward address, declared capacity and auth token to the pool. Do not reuse another worker&apos;s token.</p>
+                    <p className="mt-1 text-px-muted">The wallet registration sends only the pool domain, worker name, payout address, and informational capacity metadata. No auth token, keystore, or signing key is required.</p>
                     <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-px-bg p-3 font-mono text-xs text-px-ink">{`POST ${poolApi}/api/poi/register
 {
-  "worker_id": "<worker-id>",
-  "operator_id": "<operator-id>",
-  "role": "poi_worker",
-  "auth_token": "<your-token>",
-  "capacity_bytes": 104857600,
-  "declared_mbps": 100,
+  "protocol_version": 2,
+  "pool_domain": "<pool-domain>",
+  "pool_id": "<canonical-pool-id>",
+  "worker_id": "<pool-id>/<your-reward-address>.<worker-name>",
   "worker_name": "<worker-name>",
-  "address": "<your-reward-address>"
+  "address": "<your-reward-address>",
+  "role": "poi_worker",
+  "capacity_bytes": 104857600,
+  "declared_mbps": 100
 }`}</pre>
                   </div>
                   <div className="rounded-xl border border-px-line/70 bg-px-bg2/40 p-3">
@@ -154,17 +155,28 @@ Algorithm: ${algorithm} (check selected coin dashboard)`}</pre>
           <CardHeader><CardTitle>Monitoring</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             {[
-              { href: '/', label: 'Overview', desc: 'Network totals and the Miner (PoI) wallet panel' },
-              { href: '/workers', label: 'Workers', desc: 'Declared capacity, accepted contributions, units' },
-              { href: '/blocks', label: 'Blocks', desc: 'Finalized pool-authorized blocks' },
-              { href: '/payments', label: 'Payments', desc: 'Real backend payout records' },
-              { href: '/api/docs', label: 'API Reference', desc: 'Complete MiningPool HTTP API contract (OpenAPI JSON)' },
-            ].map((l) => (
-              <Link key={l.href} href={l.href} className="block rounded-xl border border-px-line/70 bg-px-bg2/40 p-3 hover:border-px-primary/30 hover:bg-px-elevated/40 transition-colors">
-                <div className="font-medium text-px-ink">{l.label}</div>
-                <div className="text-xs text-px-muted">{l.desc}</div>
-              </Link>
-            ))}
+              { href: '/', label: 'Overview', desc: 'Network totals and the Miner (PoI) wallet panel', raw: false },
+              { href: '/workers', label: 'Workers', desc: 'Declared capacity, accepted contributions, units', raw: false },
+              { href: '/blocks', label: 'Blocks', desc: 'Finalized pool-authorized blocks', raw: false },
+              { href: '/payments', label: 'Payments', desc: 'Real backend payout records', raw: false },
+              { href: '/api/explorer', label: 'API Explorer', desc: 'Rendered live contract: endpoints, parameters, response codes', raw: true },
+              { href: '/api/docs?format=json', label: 'API Reference (JSON)', desc: 'Machine-readable OpenAPI contract for clients', raw: true },
+            ].map((l) => {
+              const className = 'block rounded-xl border border-px-line/70 bg-px-bg2/40 p-3 hover:border-px-primary/30 hover:bg-px-elevated/40 transition-colors';
+              const content = (
+                <>
+                  <div className="font-medium text-px-ink">{l.label}</div>
+                  <div className="text-xs text-px-muted">{l.desc}</div>
+                </>
+              );
+              // /api/* is served by the backend, not by the Next.js router.
+              // A plain anchor forces a real navigation instead of a client-side 404.
+              return l.raw ? (
+                <a key={l.href} href={l.href} className={className}>{content}</a>
+              ) : (
+                <Link key={l.href} href={l.href} className={className}>{content}</Link>
+              );
+            })}
           </CardContent>
         </Card>
       </div>
