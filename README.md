@@ -107,7 +107,18 @@ POOL_CONFIG=$POOL_CONFIG \
 
 That harness config sets `speedtest.allow_private_clients: true` only so loopback
 measurements can be verified locally. Public pools must leave it `false`; a local
-benchmark must never become public PoI Power. The PhantomX Core process used by
+benchmark must never become public PoI Power.
+
+A non-loopback `dashboard.host` or `stratum.host` is treated as a public bind.
+`loadConfig()` refuses to start a public bind unless
+`verification.core_identity_seed_hex` (or `PHX_CORE_IDENTITY_SEED_HEX`) is a
+valid 32-byte Ed25519 seed, an operator-managed session secret replaces the
+local development default, all verifier/aggregator keys are configured, and
+private speed-test clients stay disabled. Code defaults bind only to
+`127.0.0.1`; public exposure remains a separate deployment gate and does not
+change mainnet status.
+
+The PhantomX Core process used by
 that harness also needs its PoI master configuration loaded at startup (`$PHANTOMX_POI_MASTER_CONF`, `/tmp/opencode/phx-live-poi/poi-master.conf` in this environment):
 
 ```bash

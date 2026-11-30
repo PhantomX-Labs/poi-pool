@@ -16,6 +16,9 @@ network:
   timeout: 30000
 
 stratum:
+  # Public exposure is a separate deployment gate. A non-loopback bind requires
+  # a valid Core identity seed, operator-managed verification keys, and
+  # speedtest.allow_private_clients=false (see README.md).
   host: "0.0.0.0"
   port: 3333
   tls: false
