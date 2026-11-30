@@ -173,7 +173,8 @@ const rpc = {
   const failed = await sendManyPayments({
     async callRpcAsync() { throw new Error('rpc unavailable'); },
   }, cfg, coin, [{address: 'addr1', amount: 1}]);
-  assert.strictEqual(failed.status, 'pending');
+  assert.strictEqual(failed.status, 'failed', 'a rejected sendmany is a failed attempt, still owed but not paid');
+  assert.ok(String(failed.error).includes('rpc unavailable'));
   assert.strictEqual(failed.txid, undefined);
 
   // Wallet accounting reads real records: paid needs a txid, and immature is

@@ -29,8 +29,7 @@ export default function PaymentsPage() {
       setPayoutState(status);
       // Audit attempts are prepended to the on-chain history, so shift the
       // database offset by their count to keep page boundaries exact.
-      const auditCount = Array.isArray(status?.last_results) ? status.last_results.length : 0;
-      const dbOffset = Math.max(0, offset - auditCount);
+      const dbOffset = Math.max(0, offset - (Array.isArray(status?.last_results) ? status.last_results.length : 0));
       const res = await getPayments({limit, offset: dbOffset});
       const dbPayments = Array.isArray(res?.payments) ? res.payments : [];
       // Failed payout attempts live in the payout engine's last_results audit
@@ -47,15 +46,28 @@ export default function PaymentsPage() {
             explorer_url: r.explorer_url,
           }))
         : [];
-      const seen = new Set<string>();
-      const merged = [...auditRows, ...dbPayments].filter((row: any) => {
-        const key = String(row.txid || `${row.address}|${row.amount}|${row.ts}`);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+      const tsOf = (value: any) => {
+        const parsed = typeof value === 'number' ? value : Date.parse(String(value || ''));
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
+      // A failed sendmany is recorded both in the payout audit and as a payment
+      // row with no txid. Merge them by address/amount/cycle so the same real
+      // attempt is not shown twice as "pending" and "failed".
+      const mergeKey = (row: any) => {
+        if (row.txid) return `tx:${row.txid}`;
+        return `attempt:${row.address}|${Number(row.amount || 0).toFixed(8)}|${Math.floor(tsOf(row.ts) / 60000)}`;
+      };
+      const byKey = new Map<string, any>();
+      for (const row of [...auditRows, ...dbPayments]) {
+        const key = mergeKey(row);
+        const previous = byKey.get(key);
+        byKey.set(key, previous ? {...previous, ...row, error: row.error || previous.error} : row);
+      }
+      const merged = [...byKey.values()].sort((a, b) => tsOf(b.ts) - tsOf(a.ts));
+      const dbKeys = new Set(dbPayments.map(mergeKey));
+      const extraAudit = auditRows.filter((row: any) => !dbKeys.has(mergeKey(row))).length;
       setRows(merged.slice(0, limit));
-      setTotal((res?.total ?? dbPayments.length) + auditCount);
+      setTotal((res?.total ?? dbPayments.length) + extraAudit);
     } catch (e: any) {
       setError(e?.message || 'Payment history unavailable');
     } finally {
@@ -121,7 +133,7 @@ export default function PaymentsPage() {
             {' · '}Next payment <span className="font-mono text-px-ink">{nextPaymentValue}</span>
             {' · '}Cycle <span className="font-mono text-px-ink">{payoutCycleText} · sendmany</span>
             {' · '}Fee tier <span className="font-mono text-px-ink">{feeTierText}</span>
-            <div className="mt-1">Reward maturity stays at 100 confirmations; the 2/4/6 target only selects the batch fee. Failed attempts are kept for audit but have no on-chain transaction id; only sent rows link to a real transaction.</div>
+            <div className="mt-1">Reward maturity stays at 100 confirmations; the 2/4/6 target only selects the batch fee. Failed attempts are kept for audit with the real RPC reason, merged with their payment record, and have no on-chain transaction id; only sent rows link to a real transaction.</div>
           </div>
           <TableScroll label="Payment history">
             {loading ? <SkeletonRows /> : rows.length ? (
@@ -133,7 +145,14 @@ export default function PaymentsPage() {
                       <td className="text-xs text-px-muted">{fmtDate(p.ts || p.time)}</td>
                       <td className="font-mono text-xs">{p.address ? shorten(p.address, 12, 10) : 'not_available'}</td>
                       <td>{fmtCoinAmount(p.amount)}</td>
-                      <td><StatusBadge status={p.status || 'unknown'} /></td>
+                      <td>
+                        <StatusBadge status={p.status || 'unknown'} />
+                        {p.error ? (
+                          <div className="mt-1 max-w-[240px] truncate text-[11px] text-px-muted" title={String(p.error)}>
+                            {String(p.error)}
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="font-mono text-xs">
                         {p.txid ? (
                           <a
