@@ -11,3 +11,11 @@ algorithm/phr-256-yp/build/
 *.pdb
 .DS_Store
 Thumbs.db
+
+# Local runtime state, secrets, and generated dashboard snapshots.
+# These must never be committed from a live harness workspace.
+data/.initial_admin_password
+data/payout_state.json
+web/public/data/
+*.log
+.vscode/

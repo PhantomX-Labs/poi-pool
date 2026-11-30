@@ -7,6 +7,7 @@ const docs = require('../lib/api-docs');
 
 const expected = [
   '/api/docs',
+  '/api/explorer',
   '/api/events',
   '/api/status',
   '/api/overview',
@@ -63,6 +64,8 @@ const expected = [
 ];
 
 assert.strictEqual(docs.openapi, '3.0.3');
+assert.ok(docs.paths['/api/explorer'].get.description.includes('live contract'));
+assert.ok(docs.paths['/api/docs'].get.description.includes('?format=json'));
 for (const path of expected) {
   assert.ok(docs.paths[path], `API documentation must expose ${path}`);
   assert.ok(Object.keys(docs.paths[path]).some((m) => ['get', 'post', 'put', 'delete'].includes(m)),

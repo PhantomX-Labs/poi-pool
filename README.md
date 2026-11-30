@@ -8,7 +8,7 @@ PhantomX MiningPool is the pool-side service for PhantomX Proof of Internet (PoI
 
 PoI authorization is session-bound. Starting PoI is not a contribution; a contribution is counted only after a completed interval. Stop revokes pool authority, and a later heartbeat cannot re-enable production. In pool-authorized operation the pool uses read-only PhantomX RPC monitoring; it does not call PoW `getblocktemplate` or `submitblock`. A block is eligible for settlement only when Core reports an active pool session, verified contribution, verifier attestation, aggregator certificate, and BFT finalization with `bft_role: finalization_only`.
 
-Live PoI Power is the sum of `min(download, upload)` across online workers with fresh, pool-observed samples. Probes are sampled every 60 seconds and expire after 180 seconds; future timestamps beyond the 30-second tolerance, loopback/private probes, forged receipts, client-declared Mbps, and Core rejections are never presented as measured values. Declared capacity is configuration/scoring evidence only, `PoI Threshold` stays `not_available`, and cumulative counters remain internal/Qt accounting rather than public live speed. Workers unseen for more than five minutes disappear from public rosters and counts, but they remain in accounting for already-earned rewards and reappear when they check in again.
+Live PoI Power is the sum of `min(download, upload)` across online workers with fresh, pool-observed samples. Samples expire after 180 seconds; the current gateway and browser worker refresh them every 150 seconds with paced 1.2-second phases. Future timestamps beyond the 30-second tolerance, loopback/private probes, forged receipts, client-declared Mbps, and Core rejections are never presented as measured values. Declared capacity is configuration-only and is never live throughput or PoI Power; `PoI Threshold` stays `not_available`, and cumulative counters remain internal/Qt accounting rather than public live speed. Workers unseen for more than five minutes disappear from public rosters and counts, but they remain in accounting for already-earned rewards and reappear when they check in again.
 
 Rewards are `90% PoI contributors / 10% verifiers` with no pool subsidy. The verifier share is paid directly by the PhantomX coinbase; the pool sends only the contributor share in one batched `sendmany` every 10 minutes after 100 confirmations. Fee targets `2`/`4`/`6` set per-batch fees of `0.1`/`0.01`/`0.001` coin and change broadcast priority only. Malformed reward addresses are rejected before batching and stay pending with an audit result; failed attempts keep their atoms pending and never show a fabricated txid. Payment History shows `Time`, `Wallet`, `Amount`, `Status`, and `Transaction`, with an explicit reason when a transaction is unavailable.
 
@@ -16,9 +16,11 @@ The public dashboard hides Qt-only rows, cumulative totals, empty panels, separa
 
 ## Endpoints and coin identity
 
-- Advertised Stratum host: `stratum+tcp://pool.phantomx.biz.id:3333`
-- Dashboard / Admin: `http://pool.phantomx.biz.id:3000`
+- Advertised Stratum host (production target only): `stratum+tcp://pool.phantomx.biz.id:3333`
+- Dashboard / Admin (production target only): `http://pool.phantomx.biz.id:3000`
 - Configured coin symbol: `PHX`; Core RPC protocol: `phantomx`
+
+These public endpoints are deployment targets, not part of the local verification harness. The current local harness uses loopback endpoints and is not a public exposure claim.
 - Algorithm required by PhantomX: `phr-256-yp`; it is not evidence for PoI authorization or rewards
 
 Set `pool.public_host` in `config/pool.yaml` to change the advertised host. PoI authorization and contribution accounting use the pool session/API path, not PoW `getblocktemplate` or `submitblock`.
@@ -94,9 +96,32 @@ Or run it directly:
 node bin/pool.js start --foreground
 ```
 
+For a temporary local/regtest harness, point the pool at a non-committed config
+instead of editing `config/pool.yaml`. In this environment `$POOL_CONFIG` is
+`/tmp/opencode/phx-live-poi/pool.yaml`:
+
+```bash
+POOL_CONFIG=$POOL_CONFIG \
+  node bin/pool.js start --foreground
+```
+
+That harness config sets `speedtest.allow_private_clients: true` only so loopback
+measurements can be verified locally. Public pools must leave it `false`; a local
+benchmark must never become public PoI Power. The PhantomX Core process used by
+that harness also needs its PoI master configuration loaded at startup (`$PHANTOMX_POI_MASTER_CONF`, `/tmp/opencode/phx-live-poi/poi-master.conf` in this environment):
+
+```bash
+PHANTOMX_POI_MASTER_CONF=$PHANTOMX_POI_MASTER_CONF phantomxd ...
+```
+
+Without that variable Core logs `poi_master_config_missing` and rejects pool
+measurement/session attestations. Only one owner reward address may use a given
+source IP; several workers/machines may share one wallet, but a second address on
+the same IP is rejected with `ip_already_bound_to_other_address`.
+
 The dashboard and admin panel are then available at:
 
-- Public site: `http://localhost:3000`
+- Local dashboard: `http://127.0.0.1:3000`
 - Admin panel: `http://localhost:3000/admin/login`
 
 ### PhantomX daemon RPC

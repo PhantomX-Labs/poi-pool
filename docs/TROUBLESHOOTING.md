@@ -9,11 +9,12 @@
 - Set `algorithm.helper_path` in `config/pool.yaml` if the binary is in a non-standard location.
 - Test: `./build/phr_yp_selftest` / `phr_yp_selftest.exe`.
 
-## 2. RPC failure / template unavailable
-**Symptom:** log shows `Template refresh failed`, and `pool status` shows RPC ERR.
-**Cause:** the PhantomX node is down, not synchronized, credentials are wrong, or the URL/port is wrong.
+## 2. RPC failure / PhantomX monitoring unavailable
+**Symptom:** `pool status` shows RPC ERR, or `/api/status.rpc.ok` is `false`.
+**Cause:** the PhantomX node is down, not synchronized, credentials are wrong, or the URL/port is wrong. In PoI mode the pool is a read-only monitor; it does not request `getblocktemplate` or submit blocks.
 **Solution:**
-- Check that the node is running and RPC is enabled; test with `curl --user user:pass --data-binary '{"jsonrpc":"1.0","id":"1","method":"getblocktemplate","params":[]}' -H 'content-type:text/plain;' http://127.0.0.1:PORT/`.
+- Check that the node is running and RPC is enabled; test a read-only call such as `getblockchaininfo` or `getpoiinfo` with `curl --user user:pass --data-binary '{"jsonrpc":"1.0","id":"1","method":"getpoiinfo","params":{}}' -H 'content-type:text/plain;' http://127.0.0.1:PORT/`.
+- Verify that Core was started with the matching PoI master configuration when the harness requires verifier/session attestations; otherwise logs show `poi_master_config_missing`.
 - Open the Admin Panel → **Coin Management** → **Edit Coin** → **Node / RPC Connection**. Verify the primary URL/username/password and use **Test Primary**.
 - To survive a node outage, add a **Backup RPC URL** with its own credentials and set **Failover Mode** to **Automatic**, then use **Test Backup**.
 - Make sure `systemd`/the service is not running as a user without network/configuration access.
@@ -22,13 +23,8 @@
 **Cause:** the pool needs a payout scriptPubKey for the coinbase, but converting an address to a script depends on the PhantomX chain address format.
 **Solution:** determine a valid `scriptPubKey` hex for the pool payout address (e.g. from the node/wallet/chain tools) and set **Pool Script Hex** for the coin in **Coin Management**. `mining.pool_script_hex` / `rewards.pool_script_hex` in `config/pool.yaml` remain as legacy fallbacks. **Validate against a real node** so the block/coinbase is accepted.
 
-## 4. `submitblock` rejected by the node
-**Symptom:** log shows `Block rejected by node` or a submit error.
-**Cause:** the block/coinbase construction does not yet match PhantomX consensus (CbTx/DIP0003 payload, smartnode/superblock/founder outputs, output order/amounts, version/extra payload, etc.). The analyzed node is Dash-derived.
-**Solution:**
-- Compare the block produced by the pool with blocks from `getblocktemplate`/`generatetoaddress` (regtest/testnet) on the PhantomX node.
-- Adjust the builder in `lib/block.js` so the coinbase and block structure match what consensus expects.
-- Test on a test/regtest network before mainnet/production. Do not claim block submission works without verification.
+## 4. Legacy PoW block submission (not used by PhantomX PoI mode)
+In PhantomX PoI mode the pool does **not** call `submitblock` or build coinbase transactions. Blocks are finalized from pool-observed PoI work, verifier attestations, and aggregator certificates recorded by Core. `getblocktemplate`/`generatetoaddress` comparisons and `lib/block.js` coinbase changes apply only to legacy PoW coin modes and are not part of the PoI verification path.
 
 ## 5. Miners cannot connect / rejected shares
 - Make sure the Stratum port is open and the service is listening (`pool status`, `ss -ltnp`/`netstat`).
@@ -53,3 +49,18 @@
 ## 9. Algorithm validation
 - Run `npm test` and/or the native `phr_yp_selftest`. The official reference vectors are in `algorithm/phr-256-yp`.
 - Compare the same 80-byte header hash with the node implementation (`ComputeHash/GetPOWHash`) to confirm byte order/serialization compatibility.
+
+## 10. PoI Power is `Not Available` or appears unchanged
+- PoI Power is not a live meter. It only refreshes when a fresh pool-observed
+  `/api/speedtest/*` measurement is accepted by Core; the verified sample expires
+  after 180 seconds. The gateway and browser worker refresh every 150 seconds and
+  pace each phase over 1.2 seconds so a fast loopback link still satisfies the
+  pool's 50 ms minimum observation interval.
+- A speedtest needs an accepted PoI submit first so the measurement can be bound
+  to a real evidence hash. Client-declared Mbps and `/api/poi/bandwidth` estimates
+  are informational only.
+- Local/regtest pools may set `speedtest.allow_private_clients: true`. Public pools
+  must keep it `false` so a loopback benchmark is never presented as public
+  throughput.
+- If `startpoi` reports `ip_already_bound_to_other_address`, stop the older worker
+  or use the same owner reward address for every worker on that source IP.

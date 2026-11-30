@@ -56,6 +56,14 @@ sudo systemctl status phantomx-pool
 journalctl -u phantomx-pool -f
 ```
 
+## Local/regtest verification harness
+
+The systemd service above uses `config/pool.yaml`. The temporary local PoI harness
+instead runs the same `bin/pool.js` with `POOL_CONFIG=/tmp/opencode/phx-live-poi/pool.yaml`;
+see the "Start the pool" section of `README.md` for the full command and for the
+required Core `PHANTOMX_POI_MASTER_CONF` variable. This is verification-only:
+`speedtest.allow_private_clients: true` must not be enabled on a public pool.
+
 ## Update & uninstall
 ```bash
 sudo ./scripts/update.sh
@@ -65,4 +73,4 @@ sudo ./scripts/uninstall.sh   # data is not deleted automatically
 ## Notes
 - Make sure the helper is built: `algorithm/phr-256-yp/build/phr_hash`.
 - If `npm install` fails to build `better-sqlite3`, install the build toolchain and retry; the pool has a JSON store fallback for basic operation, but SQLite is recommended.
-- Validate RPC/template/submitblock compatibility against a real PhantomX node before production.
+- Validate read-only PoI RPC availability against a real PhantomX node before production: `getpoiinfo`, `getfinalityinfo`, `getcertificate`, `verifier_list`, `aggregator_list`, checkpoint status, and named-parameter RPC support. The PoI pool does not use `getblocktemplate` or `submitblock`.

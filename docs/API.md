@@ -1,9 +1,9 @@
 # PhantomX MiningPool HTTP API
 
 Base URL: the dashboard/port configured in `pool.yaml` (default `http://127.0.0.1:3000`).
-The live machine-readable contract is always available at `GET /api/docs` (OpenAPI 3.0.3).
+The live machine-readable contract is always available at `GET /api/docs` (OpenAPI 3.0.3). A browser-friendly rendered view is available at `GET /api/explorer`; the same page is returned by `GET /api/docs` when the request accepts `text/html`. API clients can force JSON with `GET /api/docs?format=json`.
 
-All responses use JSON unless marked as SSE (`text/event-stream`). Public REST calls are rate limited; SSE streams use separate connection limits. Errors return `{ "ok": false, "error": "..." }`. Admin endpoints require the session cookie created by `POST /api/admin/login`.
+All API responses use JSON unless marked as SSE (`text/event-stream`) or as the HTML API Explorer (`text/html`). Public REST calls are rate limited; SSE streams use separate connection limits. Errors return `{ "ok": false, "error": "..." }`. Admin endpoints require the session cookie created by `POST /api/admin/login`.
 
 ## Policy summary
 
@@ -52,7 +52,8 @@ The pool only accepts a finite positive numeric Core `difficulty`, caches succes
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/docs` | Live OpenAPI contract for every endpoint in this document |
+| GET | `/api/docs` | Live OpenAPI contract for every endpoint in this document (`?format=json` forces JSON) |
+| GET | `/api/explorer` | Rendered HTML API Explorer built from the same live contract; no mocked endpoints |
 | GET | `/api/events` | Global sanitized SSE stream with sequence ids |
 | GET | `/api/status` | Pool/daemon status, verified PoI Power, configuration-only declared capacity, measurement availability, finality, real current effort, and display-only PoI Difficulty |
 | GET | `/api/overview` | Aggregated dashboard overview for the active coin |
@@ -109,7 +110,7 @@ All worker POST bodies accept `protocol_version`. Current clients send `2` and n
 | POST | `/api/speedtest/ping` | Echo the token for pool-measured RTT/jitter (`session`) |
 | POST | `/api/speedtest/finish` | Verify receipt proof, attest pool-computed bytes/sec to Core, and publish verified values |
 
-Session TTL is `120000` ms. Upload body cap is `64 MiB`. At least `128 KiB` must be observed in each direction. Private/loopback sources are rejected by default, so a local loopback probe correctly yields `poi_measurement_status: not_available`.
+Session TTL is `120000` ms. Upload body cap is `64 MiB`. At least `128 KiB` must be observed in each direction. Private/loopback sources are rejected by default, so a local loopback probe correctly yields `poi_measurement_status: not_available`. The local verification harness overrides this with `speedtest.allow_private_clients: true` so loopback measurements can be checked; public pools must leave it `false`. Config loading refuses to start when that flag is combined with a non-loopback `dashboard.host` or `stratum.host`.
 
 ## Wallet-driven Miner (PoI) panel
 
