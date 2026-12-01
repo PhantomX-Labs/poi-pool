@@ -53,6 +53,15 @@ async function cmdStart(args) {
     // Unified process: Next.js web + Admin Panel + backend APIs + Stratum.
     const {start} = require('../web/server.js');
     const cfg = loadCfg();
+    const security = cfg.security_services || {};
+    if (security.enabled && security.require_policy_authority) {
+      const securityServices = require('../lib/security-services');
+      try {
+        cfg._signed_anti_sybil_policy = await securityServices.fetchSignedPolicy(cfg);
+      } catch (e) {
+        throw new Error(`security_services policy fail-closed: ${e && e.message ? e.message : String(e)}`);
+      }
+    }
     fs.writeFileSync(pidFile, String(process.pid));
     await start({config: cfg, dev: args.includes('--dev')});
     return; // keep running
