@@ -1,29 +1,16 @@
 {
-  "last_run": "2026-11-28T21:42:58.626Z",
+  "last_run": "2026-12-01T14:33:23.527Z",
   "balances": {},
   "payments": [],
   "verifier_fee_paid": {},
   "poi_last_epoch_paid": {},
   "last_mode": "poi",
-  "last_results": [
-    {
-      "coin": "PHX",
-      "type": "poi_worker",
-      "address": "rphx1qtest",
-      "amount": 11027.00980198,
-      "status": "failed",
-      "error": "Reward address is not a valid PhantomX address; no sendmany attempted",
-      "batch": false,
-      "address_count": 0
-    }
-  ],
+  "last_results": [],
   "pending_balances": {
     "1": {
       "coin": "PHX",
-      "updated_at": "2026-11-28T21:42:58.626Z",
-      "addresses": {
-        "rphx1qtest": 11027.00980198
-      }
+      "updated_at": "2026-12-01T14:33:23.527Z",
+      "addresses": {}
     }
   },
   "interval_ms": 600000,
@@ -34,5 +21,5 @@
     "fee_is_per_batch": true,
     "maturity_confirmations": 100
   },
-  "next_payment_at": "2026-11-28T21:52:58.626Z"
+  "next_payment_at": "2026-12-01T14:43:23.527Z"
 }
