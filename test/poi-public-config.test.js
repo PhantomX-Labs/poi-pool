@@ -15,6 +15,10 @@ const ENV_KEYS = [
   'PHX_AGGREGATOR_PUBKEY',
   'PHX_AGGREGATOR_SECRET_HEX',
   'PHX_SPEEDTEST_ALLOW_PRIVATE',
+  'PHX_SECURITY_SERVICES_REQUIRE_MTLS',
+  'PHX_SECURITY_SERVICES_CA_FILE',
+  'PHX_SECURITY_SERVICES_CLIENT_CERT_FILE',
+  'PHX_SECURITY_SERVICES_CLIENT_KEY_FILE',
 ];
 
 function publicConfig(overrides = {}) {
@@ -40,6 +44,10 @@ function publicConfig(overrides = {}) {
     verification: {
       ...base.verification,
       ...(overrides.verification || {}),
+    },
+    security_services: {
+      ...(base.security_services || {}),
+      ...(overrides.security_services || {}),
     },
   };
 }
@@ -107,6 +115,33 @@ try {
   withConfig(publicConfig({verification: {verifier_secret_hex: ''}}), (configPath) => {
     assert.throws(() => config.loadConfig(configPath), /verification\.verifier_secret_hex/);
     console.log('PASS public bind requires certificate signing keys');
+  });
+
+  const mtlsSecurityServices = {
+    enabled: true,
+    require_policy_authority: true,
+    policy_authority_url: 'https://security.example:8788',
+    policy_trusted_pubkey_hex: 'f'.repeat(64),
+    require_mtls: true,
+    ca_file: '/etc/phantomx/security-ca.pem',
+    client_cert_file: '/etc/phantomx/pool-client.pem',
+    client_key_file: '/etc/phantomx/pool-client.key',
+  };
+  withConfig(publicConfig({security_services: mtlsSecurityServices}), (configPath) => {
+    assert.strictEqual(config.loadConfig(configPath).public_deployment.public, true);
+    console.log('PASS public security services require configured mTLS');
+  });
+  withConfig(publicConfig({security_services: {...mtlsSecurityServices, require_mtls: false}}), (configPath) => {
+    assert.throws(() => config.loadConfig(configPath), /requires security_services\.require_mtls/);
+    console.log('PASS public security services reject disabled mTLS');
+  });
+  withConfig(publicConfig({security_services: {...mtlsSecurityServices, policy_authority_url: 'http://security.example:8788'}}), (configPath) => {
+    assert.throws(() => config.loadConfig(configPath), /must use https/);
+    console.log('PASS mTLS config rejects plaintext service URLs');
+  });
+  withConfig(publicConfig({security_services: {...mtlsSecurityServices, client_key_file: ''}}), (configPath) => {
+    assert.throws(() => config.loadConfig(configPath), /mTLS requires security_services\.client_key_file/);
+    console.log('PASS mTLS config requires client credentials');
   });
 
   process.env.PHX_CORE_IDENTITY_SEED_HEX = 'f'.repeat(64);

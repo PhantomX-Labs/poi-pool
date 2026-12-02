@@ -19,7 +19,7 @@ stratum:
   # Public exposure is a separate deployment gate. A non-loopback bind requires
   # a valid Core identity seed, operator-managed verification keys, and
   # speedtest.allow_private_clients=false (see README.md).
-  host: "0.0.0.0"
+  host: "127.0.0.1"
   port: 3333
   tls: false
 
@@ -75,3 +75,22 @@ payouts:
   # 2 confirmations = 0.1 coin, 4 = 0.01 coin, 6 = 0.001 coin.
   # Reward maturity remains 100 confirmations.
   confirmation_target: 6
+
+security_services:
+  enabled: true
+  # Native HTTPS/mTLS endpoints on the security host's ZeroTier address.
+  policy_authority_url: "https://10.129.215.230:8788"
+  policy_trusted_pubkey_hex: "370385980dc3a2170759572cb6bfdc0d29bcb94b8b64593a7f976f1142854416"
+  stake_verifier_url: "https://10.129.215.230:8789"
+  audit_sink_url: "https://10.129.215.230:8787"
+  require_mtls: true
+  ca_file: "/home/ubuntu/.config/poi-pool/mtls-test/phantomx-internal-ca.crt"
+  client_cert_file: "/home/ubuntu/.config/poi-pool/mtls-test/poi-pool-client-issued.crt"
+  client_key_file: "/home/ubuntu/.config/poi-pool/mtls-test/poi-pool-client.key"
+  timeout_ms: 5000
+  require_policy_authority: true
+  require_stake_verifier: false
+  require_audit_sink: false
+
+database:
+  path: "./data/database/testnet-pool.db"
