@@ -97,6 +97,43 @@ The pool only accepts a finite positive numeric Core `difficulty`, caches succes
 
 All worker POST bodies accept `protocol_version`. Current clients send `2` and never send `auth_token` or `authToken`. Legacy version `1` requests are accepted during the compatibility window with any legacy token field ignored; token fields are rejected for version `2` and whenever Core height is at least `8000`. If Core height is unavailable, legacy version `1` remains accepted. Request bodies are capped at `16384` bytes for these endpoints. The canonical worker ID is `pool_id/address.worker_name`.
 
+When the active signed anti-sybil policy requires verified identities for remote
+workers, `/api/poi/register`, `/api/poi/capacity`, and `/api/poi/submit` also
+require the complete `node_identity` object on each request:
+
+```json
+{
+  "node_identity": {
+    "node_pubkey_hex": "<64 hex characters>",
+    "operator_pubkey_hex": "<64 hex characters>",
+    "wallet_address": "<wallet address>",
+    "network_endpoint": "<advertised endpoint>",
+    "registered_at": "<current Unix seconds>",
+    "expires_at": "<future Unix seconds>",
+    "version": 1,
+    "nonce_hex": "<64 hex characters>",
+    "signature_hex": "<128 hex characters>",
+    "ownership_wallet_pubkey_hex": "<64 hex characters, optional>",
+    "ownership_operator_signature_hex": "<128 hex characters, optional>",
+    "ownership_wallet_signature_hex": "<128 hex characters, optional>"
+  }
+}
+```
+
+The node key signs the complete identity using `PHX/poi/identity/v1`. Core
+registers or verifies the signature and current registry state for the request;
+the pool binds its public key to the worker ID and rejects mismatched or
+unavailable Core verification. `operator_id` and wallet address, if supplied,
+must match the signed claims. Client-supplied verification flags are ignored.
+Loopback development requests keep their existing local-only exception.
+
+If the policy sets `require_operator_wallet_proof`, the three flat `ownership_*`
+fields are mandatory. The operator and wallet keys sign the ownership preimage
+using `PHX/poi/ownership/operator/v1` and `PHX/poi/ownership/wallet/v1`
+respectively, and the wallet public key must derive `wallet_address`. The pool
+forwards these fields unchanged and Core verifies them; when present they must
+be valid even if the policy does not require them.
+
 ## LibreSpeed-compatible pool-observed probe
 
 | Method | Path | Description |
