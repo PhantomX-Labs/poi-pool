@@ -251,7 +251,7 @@ function getSnapshot() { return state; }
 function getServerSnapshot() { return INITIAL_STATE; }
 
 export function setLivePollInterval(ms: number) {
-  const next = Math.max(2000, Math.min(60000, Number(ms) || 5000));
+  const next = Math.max(1000, Math.min(60000, Number(ms) || 5000));
   if (next === desiredPollMs) return;
   desiredPollMs = next;
   restartPolling();
@@ -263,7 +263,7 @@ export function setLivePollInterval(ms: number) {
  * visibility-aware polling. The returned `live` field is kept for backwards
  * compatibility with older badges.
  */
-export function useLiveStatus(pollMs = 5000) {
+export function useLiveStatus(pollMs = 1000) {
   useEffect(() => { setLivePollInterval(pollMs); }, [pollMs]);
   const liveState = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const refresh = useCallback(() => syncSnapshot(), []);

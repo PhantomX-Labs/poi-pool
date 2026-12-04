@@ -23,7 +23,7 @@ function WorkersContent() {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const {status, connection, lastUpdate} = useLiveStatus(10000);
+  const {status, connection, lastUpdate} = useLiveStatus(1000);
   const poiMode = status ? status.mode === 'proof_of_internet' : true;
   const limit = 50;
 
@@ -73,7 +73,7 @@ function WorkersContent() {
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       void load(true);
-    }, 15000);
+    }, 1000);
     return () => clearInterval(id);
   }, [load]);
 

@@ -17,7 +17,7 @@ export default function PaymentsPage() {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const {connection, lastUpdate, seq} = useLiveStatus(15000);
+  const {connection, lastUpdate, seq} = useLiveStatus(1000);
   const limit = 50;
   const defaultExplorerUrl = 'https://explorer.phantomx.biz.id';
 

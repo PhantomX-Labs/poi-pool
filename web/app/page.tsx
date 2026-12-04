@@ -34,7 +34,7 @@ function StatusRow({ label, value, note, tkey, id, icon }: { label: string; valu
 export default function OverviewPage() {
   // Hashrate / shares / blocks are pushed over SSE and refreshed every few
   // seconds, so the page never needs a manual refresh.
-  const {status, lastUpdate, connection} = useLiveStatus(10000);
+  const {status, lastUpdate, connection} = useLiveStatus(1000);
   const [coinList, setCoinList] = useState<any[]>([]);
   const [hashrate, setHashrate] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
