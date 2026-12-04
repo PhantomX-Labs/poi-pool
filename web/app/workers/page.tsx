@@ -150,7 +150,7 @@ function WorkersContent() {
                           <td><LiveValue value={w.valid_shares}>{w.valid_shares != null ? fmtNum(w.valid_shares, 0) : 'N/A'}</LiveValue></td>
                           <td><LiveValue value={w.invalid_shares}>{w.invalid_shares != null ? fmtNum(w.invalid_shares, 0) : 'N/A'}</LiveValue></td>
                           <td><LiveValue value={w.stale_shares}>{w.stale_shares != null ? fmtNum(w.stale_shares, 0) : 'N/A'}</LiveValue></td>
-                          <td className="text-xs text-px-muted"><LiveValue value={w.last_block_found}>{w.last_block_found ? fmtAgo(w.last_block_found) : 'N/A'}</LiveValue></td>
+                          <td className="text-xs text-px-muted"><LiveValue value={w.last_block_found}>{w.last_block_found ? fmtAgo(w.last_block_found) : 'Awaiting block'}</LiveValue></td>
                         </>
                       )}
                     </tr>
